@@ -1,0 +1,13 @@
+{
+  "v": 1,
+  "updatedAt": "2026-12-27T09:00:00.000Z",
+  "platforms": {
+    "extension": {
+      "latest": "4.0.1",
+      "minimum": "3.0.0",
+      "message": "",
+      "url": "https://dictameet.ir/docs/install-extension"
+    }
+  },
+  "notice": null
+}

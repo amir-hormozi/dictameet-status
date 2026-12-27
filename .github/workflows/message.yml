@@ -1,0 +1,62 @@
+# The same as publish.mjs, from a phone: Actions → پیام به کاربران → Run workflow.
+name: پیام به کاربران
+on:
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: چه کاری؟
+        type: choice
+        options: [notice, clear-notice, update]
+      text:
+        description: متن پیام
+        type: string
+      hours:
+        description: اطلاعیه چند ساعت بماند (فقط notice)
+        type: string
+        default: '48'
+      platform:
+        description: کدام اپ (فقط update)
+        type: choice
+        options: [extension, mobile, desktop-dictameet, desktop-dictaclass]
+      latest:
+        description: آخرین نسخه‌ی منتشرشده (فقط update)
+        type: string
+      minimum:
+        description: پایین‌تر از این قفل می‌شود (فقط update، خالی یعنی بدون تغییر)
+        type: string
+      url:
+        description: لینک (اختیاری)
+        type: string
+permissions:
+  contents: write
+concurrency: message
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: main }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - env:
+          KIND: ${{ inputs.kind }}
+          TEXT: ${{ inputs.text }}
+          HOURS: ${{ inputs.hours }}
+          PLATFORM: ${{ inputs.platform }}
+          LATEST: ${{ inputs.latest }}
+          MINIMUM: ${{ inputs.minimum }}
+          LINK: ${{ inputs.url }}
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          args=()
+          [ -n "$LINK" ] && args+=("--url=$LINK")
+          case "$KIND" in
+            notice) node publish.mjs notice --hours="$HOURS" "${args[@]}" --publish -- "$TEXT" ;;
+            clear-notice) node publish.mjs notice --clear --publish ;;
+            update)
+              [ -n "$TEXT" ] && args+=("--message=$TEXT")
+              [ -n "$LATEST" ] && args+=("--latest=$LATEST")
+              [ -n "$MINIMUM" ] && args+=("--minimum=$MINIMUM")
+              node publish.mjs update "$PLATFORM" "${args[@]}" --publish ;;
+          esac
